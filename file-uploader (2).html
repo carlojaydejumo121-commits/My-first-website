@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FileShare - Upload & Share Files Instantly</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .logo h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            font-weight: 700;
+        }
+
+        .logo p {
+            font-size: 1.2rem;
+            opacity: 0.95;
+        }
+
+        /* Upload Mode */
+        .upload-card {
+            background: white;
+            border-radius: 20px;
+            padding: 50px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        .drop-zone {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 80px 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #f0f2ff 0%, #e8ebff 100%);
+            transform: scale(1.01);
+        }
+
+        .upload-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .drop-zone h2 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        .drop-zone p {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn-upload {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-upload:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        /* File List */
+        .files-container {
+            margin-top: 30px;
+        }
+
+        .file-item {
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+
+        .file-item:hover {
+            background: #f0f2ff;
+            border-color: #667eea;
+        }
+
+        .file-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            flex-shrink: 0;
+            background: white;
+        }
+
+        .file-preview img, .file-preview video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .file-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 1.1rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-meta {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(239, 68, 68, 0.3);
+        }
+
+        /* Link Display */
+        .share-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .share-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+        }
+
+        .link-box {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #e0e7ff;
+            margin-bottom: 15px;
+        }
+
+        .link-url {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            margin: 10px 0;
+            word-break: break-all;
+            border: 1px solid #e0e7ff;
+        }
+
+        .link-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        /* Download Mode */
+        .download-card {
+            background: white;
+            border-radius: 20px;
+            padding: 50px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .download-preview {
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9ff;
+            border-radius: 15px;
+            font-size: 8rem;
+            overflow: hidden;
+        }
+
+        .download-preview img, .download-preview video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .download-info {
+            margin-bottom: 30px;
+        }
+
+        .download-info h2 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        .download-info p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+            margin-bottom: 15px;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-back {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-back:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(100px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            border-left: 4px solid #10b981;
+        }
+
+        .toast.error {
+            border-left: 4px solid #ef4444;
+        }
+
+        .toast-icon {
+            font-size: 1.5rem;
+        }
+
+        /* Utility */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .upload-card, .download-card {
+                padding: 30px 20px;
+            }
+
+            .drop-zone {
+                padding: 50px 20px;
+            }
+
+            .file-item {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .file-actions {
+                justify-content: center;
+                width: 100%;
+            }
+
+            .logo h1 {
+                font-size: 2rem;
+            }
+
+            .link-actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <h1>📁 FileShare</h1>
+            <p>Upload & Share Files Instantly</p>
+        </div>
+
+        <!-- Upload Mode -->
+        <div id="uploadMode">
+            <div class="upload-card">
+                <div class="drop-zone" id="dropZone">
+                    <div class="upload-icon">☁️</div>
+                    <h2>Drop files here</h2>
+                    <p>or click to browse your files</p>
+                    <button class="btn-upload">Choose Files</button>
+                    <input type="file" id="fileInput" multiple>
+                </div>
+
+                <div id="filesContainer" class="files-container hidden"></div>
+            </div>
+
+            <div id="shareSection" class="share-section hidden"></div>
+        </div>
+
+        <!-- Download Mode -->
+        <div id="downloadMode" class="hidden">
+            <div class="download-card">
+                <div class="download-preview" id="downloadPreview"></div>
+                <div class="download-info">
+                    <h2 id="downloadFileName">File Name</h2>
+                    <p id="downloadFileSize">0 KB</p>
+                </div>
+                <button class="btn-download" id="downloadButton">⬇️ Download File</button>
+                <br>
+                <button class="btn-back" onclick="goBackToUpload()">← Back to Upload</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <span class="toast-icon" id="toastIcon">✓</span>
+        <span class="toast-message" id="toastMessage">Success!</span>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'fileShare_uploads';
+        let currentFiles = [];
+        let allUploads = {};
+
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+
+        // Initialize
+        function init() {
+            loadUploads();
+            checkIfDownloadMode();
+            
+            // Click to upload
+            dropZone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+            // Drag and drop
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('dragover');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            });
+
+            // Prevent default drag behavior on body
+            document.body.addEventListener('dragover', (e) => e.preventDefault());
+            document.body.addEventListener('drop', (e) => e.preventDefault());
+        }
+
+        // Handle file uploads
+        function handleFiles(files) {
+            if (files.length === 0) return;
+
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const fileId = generateId();
+                    const fileData = {
+                        id: fileId,
+                        name: file.name,
+                        size: file.size,
+                        sizeFormatted: formatFileSize(file.size),
+                        type: file.type,
+                        data: e.target.result,
+                        timestamp: Date.now()
+                    };
+
+                    currentFiles.push(fileData);
+                    allUploads[fileId] = fileData;
+                    saveUploads();
+                    renderFiles();
+                    showToast('✓', `${file.name} uploaded!`, 'success');
+                };
+                reader.readAsDataURL(file);
+            });
+
+            fileInput.value = '';
+        }
+
+        // Generate unique ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // Format file size
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Get file icon
+        function getFileIcon(type) {
+            if (type.startsWith('image/')) return '🖼️';
+            if (type.startsWith('video/')) return '🎥';
+            if (type.startsWith('audio/')) return '🎵';
+            if (type.includes('pdf')) return '📄';
+            if (type.includes('word') || type.includes('document')) return '📝';
+            if (type.includes('sheet') || type.includes('excel')) return '📊';
+            if (type.includes('zip') || type.includes('rar') || type.includes('7z')) return '🗜️';
+            if (type.includes('text')) return '📃';
+            return '📎';
+        }
+
+        // Render files
+        function renderFiles() {
+            const container = document.getElementById('filesContainer');
+            
+            if (currentFiles.length === 0) {
+                container.classList.add('hidden');
+                document.getElementById('shareSection').classList.add('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            container.innerHTML = currentFiles.map(file => {
+                const isImage = file.type.startsWith('image/');
+                const isVideo = file.type.startsWith('video/');
+                
+                return `
+                    <div class="file-item" data-file-id="${file.id}">
+                        <div class="file-preview">
+                            ${isImage ? `<img src="${file.data}" alt="${file.name}">` :
+                              isVideo ? `<video src="${file.data}" muted></video>` :
+                              getFileIcon(file.type)}
+                        </div>
+                        <div class="file-details">
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-meta">${file.sizeFormatted}</div>
+                        </div>
+                        <div class="file-actions">
+                            <button class="btn btn-success" onclick="copyLink('${file.id}')">
+                                📋 Copy Link
+                            </button>
+                            <button class="btn btn-primary" onclick="downloadFile('${file.id}')">
+                                ⬇️ Download
+                            </button>
+                            <button class="btn btn-danger" onclick="removeFile('${file.id}')">
+                                🗑️ Remove
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderShareSection();
+        }
+
+        // Render share section
+        function renderShareSection() {
+            const section = document.getElementById('shareSection');
+            
+            if (currentFiles.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            section.innerHTML = `
+                <h3>📤 Share Your Files</h3>
+                ${currentFiles.map(file => {
+                    const shareLink = `${window.location.origin}${window.location.pathname}?id=${file.id}`;
+                    return `
+                        <div class="link-box">
+                            <div style="font-weight: 600; color: #333; margin-bottom: 10px;">${file.name}</div>
+                            <div class="link-url">${shareLink}</div>
+                            <div class="link-actions">
+                                <button class="btn btn-success" onclick="copyLink('${file.id}')">
+                                    📋 Copy Link
+                                </button>
+                                <button class="btn btn-primary" onclick="openInNewTab('${file.id}')">
+                                    🔗 Open Link
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            `;
+        }
+
+        // Copy link to clipboard
+        function copyLink(fileId) {
+            const shareLink = `${window.location.origin}${window.location.pathname}?id=${fileId}`;
+            navigator.clipboard.writeText(shareLink).then(() => {
+                showToast('✓', 'Link copied to clipboard!', 'success');
+            }).catch(() => {
+                showToast('✗', 'Failed to copy link', 'error');
+            });
+        }
+
+        // Open in new tab
+        function openInNewTab(fileId) {
+            const shareLink = `${window.location.origin}${window.location.pathname}?id=${fileId}`;
+            window.open(shareLink, '_blank');
+        }
+
+        // Download file
+        function downloadFile(fileId) {
+            const file = currentFiles.find(f => f.id === fileId) || allUploads[fileId];
+            if (!file) {
+                showToast('✗', 'File not found', 'error');
+                return;
+            }
+
+            const link = document.createElement('a');
+            link.href = file.data;
+            link.download = file.name;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('✓', 'Download started!', 'success');
+        }
+
+        // Remove file
+        function removeFile(fileId) {
+            if (confirm('Remove this file?')) {
+                currentFiles = currentFiles.filter(f => f.id !== fileId);
+                renderFiles();
+                showToast('✓', 'File removed', 'success');
+            }
+        }
+
+        // Save uploads to localStorage
+        function saveUploads() {
+            try {
+                const dataStr = JSON.stringify(allUploads);
+                sessionStorage.setItem(STORAGE_KEY, dataStr);
+            } catch (e) {
+                showToast('✗', 'Storage limit reached!', 'error');
+            }
+        }
+
+        // Load uploads from localStorage
+        function loadUploads() {
+            try {
+                const saved = sessionStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    allUploads = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.error('Failed to load uploads:', e);
+            }
+        }
+
+        // Check if in download mode
+        function checkIfDownloadMode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const fileId = urlParams.get('id');
+
+            if (fileId && allUploads[fileId]) {
+                showDownloadMode(allUploads[fileId]);
+            }
+        }
+
+        // Show download mode
+        function showDownloadMode(file) {
+            document.getElementById('uploadMode').classList.add('hidden');
+            document.getElementById('downloadMode').classList.remove('hidden');
+
+            const preview = document.getElementById('downloadPreview');
+            const isImage = file.type.startsWith('image/');
+            const isVideo = file.type.startsWith('video/');
+
+            if (isImage) {
+                preview.innerHTML = `<img src="${file.data}" alt="${file.name}">`;
+            } else if (isVideo) {
+                preview.innerHTML = `<video src="${file.data}" controls></video>`;
+            } else {
+                preview.innerHTML = getFileIcon(file.type);
+            }
+
+            document.getElementById('downloadFileName').textContent = file.name;
+            document.getElementById('downloadFileSize').textContent = file.sizeFormatted;
+            
+            document.getElementById('downloadButton').onclick = () => downloadFile(file.id);
+        }
+
+        // Go back to upload mode
+        function goBackToUpload() {
+            window.location.href = window.location.pathname;
+        }
+
+        // Show toast notification
+        function showToast(icon, message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastMessage = document.getElementById('toastMessage');
+
+            toastIcon.textContent = icon;
+            toastMessage.textContent = message;
+            toast.className = `toast ${type}`;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Initialize app
+        init();
+    </script>
+</body>
+</html>
